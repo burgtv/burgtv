@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <!--
-  BurgTV - pagina "wrapper" del trailer per l'app Samsung (Tizen). FILE DEFINITIVO da pubblicare com'e' sul sito:
-  istruzioni in docs/trailer-sito/LEGGIMI.md (va in burgtv-astro/public/trailer-embed.html). Pagina statica, nessun server.
+  BurgTV - pagina "wrapper" del trailer per l'app Samsung (Tizen), VERSIONE 2 (PROPOSTA, non pubblicata: decide il
+  titolare). Sostituisce la versione 1 allo stesso indirizzo: istruzioni in docs/trailer-sito/proposta-v2/PROPOSTA.md.
+  Rispetto alla v1: dice all'app che e' la versione 2, accetta anche la velocita' (setPlaybackRate) e i sottotitoli
+  (captions, modulo ufficiale dell'IFrame API come la Fire Stick) e manda velocita' disponibili, velocita' attuale e
+  "sottotitoli disponibili". Le app che conoscono solo la v1 continuano a funzionare uguali.
   Perche': l'app Tizen e' una pagina locale (file://) e YouTube rifiuta l'embed senza Referer ("Errore 153").
   Caricata DENTRO l'app in un iframe, questa pagina da' all'embed il Referer https://burgtv.com come la Fire Stick
   (TrailerWrapperPage.kt, loadDataWithBaseURL). Fa solo da ponte: eventi del lettore -> app (parent), comandi dell'app
-  -> lettore (solo playVideo, pauseVideo, seekTo). Aperta da sola (non in un iframe) non fa nulla.
+  -> lettore (solo playVideo, pauseVideo, seekTo, setPlaybackRate, sottotitoli). Aperta da sola non fa nulla.
   Uso: trailer-embed.html#v=<id YouTube 11 caratteri>&hl=<lingua 2 lettere>&start=<secondi>
   (anche con '?' al posto di '#'; l'app usa '#', che passa i rinvii del sito: www -> burgtv.com, '.html' tolto).
   Prova sul Mac: node scripts/probe/trailer/trailer-probe.mjs (serve questo stesso file).
@@ -36,7 +39,7 @@
   var q = params(location.search);
   if (!q.v) q = params(location.hash);
   // Prima di tutto: l'app sa che la pagina e' arrivata (altrimenti dopo pochi secondi apre l'app YouTube)
-  toApp('wrapper', 1);
+  toApp('wrapper', 2);
   if (!/^[A-Za-z0-9_-]{11}$/.test(q.v || '')) { toApp('error', 'id'); return; }
   var hl = /^[a-z]{2}$/.test(q.hl || '') ? '&hl=' + q.hl : '';
   var start = /^[0-9]{1,5}$/.test(q.start || '') && q.start !== '0' ? '&start=' + q.start : '';
@@ -56,7 +59,22 @@
     if (ready || ++tries > 50) { clearInterval(listen); return; }
     post({event: 'listening', id: 'yt', channel: 'widget'});
   }, 400);
-  var ALLOWED = {playVideo: 1, pauseVideo: 1, seekTo: 1};
+  var ALLOWED = {playVideo: 1, pauseVideo: 1, seekTo: 1, setPlaybackRate: 1};
+  var lang = /^[a-z]{2}$/.test(q.hl || '') ? q.hl : 'en';
+  var captionsSeen = false;
+  function markCaptions(){ if (!captionsSeen) { captionsSeen = true; toApp('captions', 1); } }
+  function hasCaptions(o){
+    if (!o) return false;
+    if (Array.isArray(o)) return o.indexOf('captions') >= 0;
+    return typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, 'captions');
+  }
+  // Sottotitoli nella lingua dell'app (hl): modulo captions ufficiale (loadModule/setOption/unloadModule), come la Fire Stick
+  function captions(on){
+    if (on) {
+      post({event: 'command', func: 'loadModule', args: ['captions']});
+      post({event: 'command', func: 'setOption', args: ['captions', 'track', {languageCode: lang}]});
+    } else post({event: 'command', func: 'unloadModule', args: ['captions']});
+  }
 
   window.addEventListener('message', function(e){
     var d;
@@ -64,8 +82,9 @@
     if (!d || typeof d !== 'object') return;
     // Comandi dell'app: solo dal parent, solo i tre ammessi, argomenti numerici o booleani
     if (e.source === window.parent && d.burgtv === 'cmd') {
-      if (ALLOWED[d.func] !== 1) return;
       var args = Array.isArray(d.args) ? d.args.slice(0, 2).filter(function(a){ return typeof a === 'number' || typeof a === 'boolean'; }) : [];
+      if (d.func === 'captions') { captions(args[0] === true); return; }
+      if (ALLOWED[d.func] !== 1) return;
       post({event: 'command', func: d.func, args: args});
       return;
     }
@@ -74,11 +93,15 @@
     if (d.event === 'onReady' && !ready) { ready = true; clearInterval(listen); toApp('ready', 1); post({event: 'command', func: 'playVideo', args: []}); }
     if (d.event === 'onStateChange' && typeof d.info === 'number') toApp('state', d.info);
     if (d.event === 'onError') toApp('error', String(d.info));
+    if (d.event === 'onApiChange') markCaptions();
     var i = d.info;
     if (i && typeof i === 'object') {
       if (typeof i.playerState === 'number') toApp('state', i.playerState);
       if (typeof i.currentTime === 'number') toApp('time', i.currentTime);
       if (typeof i.duration === 'number' && i.duration > 0) toApp('duration', i.duration);
+      if (Array.isArray(i.availablePlaybackRates)) toApp('rates', i.availablePlaybackRates.slice(0, 32));
+      if (typeof i.playbackRate === 'number' && i.playbackRate > 0) toApp('rate', i.playbackRate);
+      if (hasCaptions(i.options)) markCaptions();
     }
   });
 })();
