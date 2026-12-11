@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+  BurgTV - pagina "wrapper" del trailer per l'app Samsung (Tizen). FILE DEFINITIVO da pubblicare com'e' sul sito:
+  istruzioni in docs/trailer-sito/LEGGIMI.md (va in burgtv-astro/public/trailer-embed.html). Pagina statica, nessun server.
+  Perche': l'app Tizen e' una pagina locale (file://) e YouTube rifiuta l'embed senza Referer ("Errore 153").
+  Caricata DENTRO l'app in un iframe, questa pagina da' all'embed il Referer https://burgtv.com come la Fire Stick
+  (TrailerWrapperPage.kt, loadDataWithBaseURL). Fa solo da ponte: eventi del lettore -> app (parent), comandi dell'app
+  -> lettore (solo playVideo, pauseVideo, seekTo). Aperta da sola (non in un iframe) non fa nulla.
+  Uso: trailer-embed.html#v=<id YouTube 11 caratteri>&hl=<lingua 2 lettere>&start=<secondi>
+  (anche con '?' al posto di '#'; l'app usa '#', che passa i rinvii del sito: www -> burgtv.com, '.html' tolto).
+  Prova sul Mac: node scripts/probe/trailer/trailer-probe.mjs (serve questo stesso file).
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<title>BurgTV trailer</title>
+<style>
+  html,body{position:fixed;top:0;right:0;bottom:0;left:0;margin:0;padding:0;background:#000;overflow:hidden}
+  #yt{position:fixed;top:0;left:0;width:100%;height:100%;border:0;margin:0;padding:0;display:block}
+</style></head>
+<body>
+<script>
+(function(){
+  'use strict';
+  var YT = 'https://www.youtube.com';
+  if (window.parent === window) return;
+  function toApp(m, v){ try { window.parent.postMessage(JSON.stringify({burgtv: 'trailer', m: m, v: v}), '*'); } catch (e) {} }
+  function params(s){
+    var q = {};
+    s.replace(/^[?#]/, '').split('&').forEach(function(p){
+      var i = p.indexOf('=');
+      if (i > 0) { try { q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); } catch (e) {} }
+    });
+    return q;
+  }
+  var q = params(location.search);
+  if (!q.v) q = params(location.hash);
+  // Prima di tutto: l'app sa che la pagina e' arrivata (altrimenti dopo pochi secondi apre l'app YouTube)
+  toApp('wrapper', 1);
+  if (!/^[A-Za-z0-9_-]{11}$/.test(q.v || '')) { toApp('error', 'id'); return; }
+  var hl = /^[a-z]{2}$/.test(q.hl || '') ? '&hl=' + q.hl : '';
+  var start = /^[0-9]{1,5}$/.test(q.start || '') && q.start !== '0' ? '&start=' + q.start : '';
+  var yt = document.createElement('iframe');
+  yt.id = 'yt';
+  yt.setAttribute('allow', 'autoplay; encrypted-media');
+  yt.setAttribute('tabindex', '-1');
+  yt.src = YT + '/embed/' + q.v + '?autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&disablekb=1&fs=0' +
+    hl + start + '&origin=' + encodeURIComponent(location.origin);
+  document.body.appendChild(yt);
+
+  function post(obj){ try { yt.contentWindow.postMessage(JSON.stringify(obj), YT); } catch (e) {} }
+  var ready = false;
+  var tries = 0;
+  // Aggancio all'IFrame API senza scaricare iframe_api: "listening" finche' il lettore risponde (max ~20 s)
+  var listen = setInterval(function(){
+    if (ready || ++tries > 50) { clearInterval(listen); return; }
+    post({event: 'listening', id: 'yt', channel: 'widget'});
+  }, 400);
+  var ALLOWED = {playVideo: 1, pauseVideo: 1, seekTo: 1};
+
+  window.addEventListener('message', function(e){
+    var d;
+    try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    if (!d || typeof d !== 'object') return;
+    // Comandi dell'app: solo dal parent, solo i tre ammessi, argomenti numerici o booleani
+    if (e.source === window.parent && d.burgtv === 'cmd') {
+      if (ALLOWED[d.func] !== 1) return;
+      var args = Array.isArray(d.args) ? d.args.slice(0, 2).filter(function(a){ return typeof a === 'number' || typeof a === 'boolean'; }) : [];
+      post({event: 'command', func: d.func, args: args});
+      return;
+    }
+    // Eventi del lettore: solo dall'iframe YouTube, con la sua origine
+    if (e.origin !== YT || e.source !== yt.contentWindow) return;
+    if (d.event === 'onReady' && !ready) { ready = true; clearInterval(listen); toApp('ready', 1); post({event: 'command', func: 'playVideo', args: []}); }
+    if (d.event === 'onStateChange' && typeof d.info === 'number') toApp('state', d.info);
+    if (d.event === 'onError') toApp('error', String(d.info));
+    var i = d.info;
+    if (i && typeof i === 'object') {
+      if (typeof i.playerState === 'number') toApp('state', i.playerState);
+      if (typeof i.currentTime === 'number') toApp('time', i.currentTime);
+      if (typeof i.duration === 'number' && i.duration > 0) toApp('duration', i.duration);
+    }
+  });
+})();
+</script>
+</body></html>
