@@ -2,7 +2,7 @@
 
 > BurgTV is a media player app for your own IPTV playlists (M3U, Xtream Codes), Jellyfin servers and Stalker/MAG portals. It runs on Fire TV, Google TV, Android TV, Android phones and tablets, iPhone, iPad, Apple TV, Macs with Apple silicon and Apple Vision Pro. It is a neutral player: BurgTV does not provide, sell, host or distribute any channels, playlists or content. You bring your own legitimate source.
 
-Last updated: 2026-12-21. Current public versions: TV app 1.4.9 (Fire TV, Google TV, Android TV), Android phone/tablet app 1.3.5, iPhone/iPad/Mac/Vision Pro app 1.2.3 (App Store, since 2026-12-21), Apple TV app 1.2.3 (App Store, since 2026-12-21; tvOS 26 or later).
+Last updated: 2026-12-25. Current public versions: TV app 1.5.0 (Fire TV, Google TV, Android TV), Android phone/tablet app 1.3.5, iPhone/iPad/Mac/Vision Pro app 1.2.3 (App Store, since 2026-12-21), Apple TV app 1.2.3 (App Store, since 2026-12-21; tvOS 26 or later).
 
 BurgTV is developed by one developer in Lugano, Switzerland. App languages: 21. Website languages: 11 (English, Italian, German, Spanish, French, Portuguese, Turkish, Dutch, Polish, Russian, Arabic). No ads. Analytics are optional and off until the user agrees.
 
@@ -10,7 +10,7 @@ BurgTV is developed by one developer in Lugano, Switzerland. App languages: 21. 
 
 | Device | App | Where to get it | Minimum system |
 |---|---|---|---|
-| Fire TV with Fire OS, Google TV, Android TV | TV app 1.4.9 | APK from download.burgtv.com (for example with the Downloader app) | Android 7.0, ARM processor |
+| Fire TV with Fire OS, Google TV, Android TV | TV app 1.5.0 | APK from download.burgtv.com (for example with the Downloader app) | Android 7.0, ARM processor |
 | Android phones and tablets | Android app 1.3.5 | APK from download.burgtv.com | Android 7.0, ARM processor |
 | iPhone, iPad | iOS app 1.2.3 | App Store | iOS / iPadOS 16 |
 | Mac with Apple silicon, Apple Vision Pro | the iPhone/iPad app | App Store | M1 or later; not on Intel Macs |
@@ -19,7 +19,7 @@ BurgTV is developed by one developer in Lugano, Switzerland. App languages: 21. 
 | Samsung (Tizen) and LG (webOS) TVs | no app | use AirPlay from iPhone/iPad, or a Fire TV, Google TV or Apple TV device on HDMI | - |
 | Windows | no app | - | - |
 
-As of 2026-12-22 the TV app and the Android phone app have no public Google Play listing: install them from download.burgtv.com. The SHA-256 fingerprints of the TV APK are in download.burgtv.com/version.json.
+Since December 2026 the TV app for Android TV and Google TV is also on Google Play (https://play.google.com/store/apps/details?id=com.burgtv.player); on Fire TV install it from download.burgtv.com. The Android phone app has no public Google Play listing: install it from download.burgtv.com. The SHA-256 fingerprints of the TV APK are in download.burgtv.com/version.json.
 
 ## Price
 
@@ -46,7 +46,7 @@ As of 2026-12-22 the TV app and the Android phone app have no public Google Play
 
 ## Latest changes
 
-- TV app 1.4.9: Settings > TV Guide opens right away, even with very large guides, and the number of channels with a guide follows a moment later; the Live TV category list no longer jumps back to the top by itself at startup and the selected category stays in view.
+- TV app 1.5.0: live TV and films recover by themselves after channel restarts, pauses and network drops; the parental PIN also protects adding, editing and deleting playlists; more reliable encrypted sync; search in every alphabet, even without accents; a fix for blue faces on the first-generation Fire TV Stick 4K Max.
 - Android phone/tablet app 1.3.5: press and hold a category or a playlist to lock it with the parental PIN; Block channel asks for the PIN and anything opened with the PIN locks again on exit or profile switch; the TV guide updates itself in time for prime time, Tonight on TV explains why it is empty and Settings > TV guide shows how far the guide goes; an interrupted playlist update no longer loses favorites or resume points; playlist updates no longer hang when the provider renumbers its channels; live TV categories always follow the provider's order; Xtream passwords with special characters and panels in a subfolder work; never two connections open at once; Clear history applies only to the profile in use.
 - iPhone/iPad/Mac app 1.2.3: press and hold a category to lock it with the parental PIN, or All channels to lock the whole playlist; Block channel asks for the PIN and anything opened with the PIN locks again on exit or profile switch; locked content is hidden from search, favorites, history, Home and the guide; the TV guide updates itself in time for the evening and Settings > TV guide shows how far it goes; Xtream links with the address in a subfolder work; more stable with providers that close the connection; no more duplicates in Continue watching.
 - All release notes: https://burgtv.com/en/changelog/
